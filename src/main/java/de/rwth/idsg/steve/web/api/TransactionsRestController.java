@@ -33,7 +33,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -46,7 +48,7 @@ import java.util.List;
  * @since 13.09.2022
  */
 @Tag(name = "transaction-controller",
-    description = """
+        description = """
         Operations related to querying transactions.
         A transaction represents a charging session at a charge box (i.e. charging station. The notions 'charge box' and 'charging station' are being used interchangeably).
         """
@@ -64,10 +66,10 @@ public class TransactionsRestController {
         The query parameters can be used to filter the transactions.
         """)
     @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "OK"),
-        @ApiResponse(responseCode = "400", description = "Bad Request", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))}),
-        @ApiResponse(responseCode = "401", description = "Unauthorized", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))}),
-        @ApiResponse(responseCode = "500", description = "Internal Server Error", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))})}
+            @ApiResponse(responseCode = "200", description = "OK"),
+            @ApiResponse(responseCode = "400", description = "Bad Request", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))}),
+            @ApiResponse(responseCode = "401", description = "Unauthorized", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))}),
+            @ApiResponse(responseCode = "500", description = "Internal Server Error", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))})}
     )
     @GetMapping(value = "")
     public List<Transaction> get(@Valid @ParameterObject TransactionQueryForm.TransactionQueryFormForApi params) {
@@ -80,5 +82,74 @@ public class TransactionsRestController {
         var response = transactionService.getTransactions(params);
         log.debug("Read response for query: {}", response);
         return response;
+    }
+
+    @Operation(description = """
+        Returns a list of active transactions for a specific charge box.
+        This is useful to find ongoing charging sessions at a particular charging station.
+        """)
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "OK"),
+            @ApiResponse(responseCode = "400", description = "Bad Request", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))}),
+            @ApiResponse(responseCode = "401", description = "Unauthorized", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))}),
+            @ApiResponse(responseCode = "404", description = "Not Found - No active transactions found for the specified charge box", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))}),
+            @ApiResponse(responseCode = "500", description = "Internal Server Error", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))})}
+    )
+    @GetMapping(value = "/active/chargeBox/{chargeBoxId}")
+    public ResponseEntity<List<Transaction>> getActiveTransactionsForChargeBox(@PathVariable("chargeBoxId") String chargeBoxId) {
+        log.debug("Read request for active transactions of chargeBoxId: {}", chargeBoxId);
+
+        TransactionQueryForm.TransactionQueryFormForApi params = new TransactionQueryForm.TransactionQueryFormForApi();
+        params.setType(TransactionQueryForm.QueryType.ACTIVE);
+        params.setChargeBoxId(chargeBoxId);
+
+        var transactions = transactionService.getTransactions(params);
+        log.debug("Found {} active transactions for chargeBoxId: {}", transactions.size(), chargeBoxId);
+
+        if (transactions.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(transactions);
+    }
+
+    @Operation(description = """
+        Returns the active transaction for a specific charge box and connector.
+        This is useful to find the ongoing charging session at a particular connector of a charging station.
+        """)
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "OK"),
+            @ApiResponse(responseCode = "400", description = "Bad Request", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))}),
+            @ApiResponse(responseCode = "401", description = "Unauthorized", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))}),
+            @ApiResponse(responseCode = "404", description = "Not Found - No active transaction found for the specified charge box and connector", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))}),
+            @ApiResponse(responseCode = "500", description = "Internal Server Error", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))})}
+    )
+    @GetMapping(value = "/active/chargeBox/{chargeBoxId}/connector/{connectorId}")
+    public ResponseEntity<Transaction> getActiveTransactionForConnector(
+            @PathVariable("chargeBoxId") String chargeBoxId,
+            @PathVariable("connectorId") Integer connectorId) {
+
+        log.debug("Read request for active transaction of chargeBoxId: {} and connectorId: {}", chargeBoxId, connectorId);
+
+        TransactionQueryForm.TransactionQueryFormForApi params = new TransactionQueryForm.TransactionQueryFormForApi();
+        params.setType(TransactionQueryForm.QueryType.ACTIVE);
+        params.setChargeBoxId(chargeBoxId);
+        params.setConnectorId(connectorId);
+
+        var transactions = transactionService.getTransactions(params);
+        log.debug("Found {} active transactions for chargeBoxId: {} and connectorId: {}",
+                transactions.size(), chargeBoxId, connectorId);
+
+        if (transactions.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        // Debería haber solo una transacción activa por conector
+        if (transactions.size() > 1) {
+            log.warn("Found multiple active transactions for chargeBoxId: {} and connectorId: {}, returning the first one",
+                    chargeBoxId, connectorId);
+        }
+
+        return ResponseEntity.ok(transactions.get(0));
     }
 }
