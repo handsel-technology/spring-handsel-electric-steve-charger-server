@@ -102,6 +102,26 @@
                     <include>logback-spring**.xml</include>
                 </includes>
             </resource>
+            <!-- Config files (filtered) -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>application.yml</include>
+                    <include>application**.properties</include>
+                    <include>logback-spring**.xml</include>
+                </includes>
+            </resource>
+
+            <!-- Flyway migrations (NOT filtered) -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <includes>
+                    <include>db/migration/**</include>
+                </includes>
+            </resource>
+
             <resource>
                 <directory>src/main</directory>
                 <filtering>false</filtering>
@@ -269,7 +289,7 @@
 
                     <cleanDisabled>true</cleanDisabled>
                     <driver>com.mysql.cj.jdbc.Driver</driver>
-                    <url>${jdbcUrl}</url>
+                    <url>${db.jdbcUrl}</url>
                     <user>${db.user}</user>
                     <password>${db.password}</password>
                     <schemas>
@@ -327,7 +347,7 @@
                 <configuration>
                     <jdbc>
                         <driver>com.mysql.cj.jdbc.Driver</driver>
-                        <url>${jdbcUrl}</url>
+                        <url>${db.jdbcUrl}</url>
                         <user>${db.user}</user>
                         <password>${db.password}</password>
                     </jdbc>
@@ -407,6 +427,14 @@
                     <artifactId>spring-boot-starter-tomcat</artifactId>
                 </exclusion>
             </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

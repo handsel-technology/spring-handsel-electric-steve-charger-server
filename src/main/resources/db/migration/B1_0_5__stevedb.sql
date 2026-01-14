@@ -1,4 +1,3 @@
-/*!999999\- enable the sandbox mode */ 
 -- MariaDB dump 10.19-11.4.2-MariaDB, for Win64 (AMD64)
 --
 -- Host: localhost    Database: SteveDB

@@ -152,4 +152,30 @@ public class TransactionsRestController {
 
         return ResponseEntity.ok(transactions.get(0));
     }
+
+    @Operation(description = """
+        Returns a transaction by its ID regardless of its status (active or completed).
+        This is useful to retrieve historical transaction data or to check the details of a specific transaction.
+        """)
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "OK"),
+            @ApiResponse(responseCode = "400", description = "Bad Request", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))}),
+            @ApiResponse(responseCode = "401", description = "Unauthorized", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))}),
+            @ApiResponse(responseCode = "404", description = "Not Found - No transaction found with the specified ID", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))}),
+            @ApiResponse(responseCode = "500", description = "Internal Server Error", content = {@Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))})}
+    )
+    @GetMapping(value = "/{transactionId}")
+    public ResponseEntity<Transaction> getTransactionById(@PathVariable("transactionId") Integer transactionId) {
+        log.debug("Read request for transaction with ID: {}", transactionId);
+
+        Transaction transaction = transactionService.getTransaction(transactionId);
+
+        if (transaction == null) {
+            log.debug("No transaction found with ID: {}", transactionId);
+            return ResponseEntity.notFound().build();
+        }
+
+        log.debug("Found transaction with ID: {}", transactionId);
+        return ResponseEntity.ok(transaction);
+    }
 }

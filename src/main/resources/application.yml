@@ -1,5 +1,4 @@
 spring:
-  profiles.active: @envName@
   application:
     name: steve
   datasource:
