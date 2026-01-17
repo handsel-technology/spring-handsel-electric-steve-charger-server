@@ -1,10 +1,10 @@
-FROM eclipse-temurin:21-jre
+FROM amazoncorretto:21
 
 WORKDIR /app
 
 COPY target/steve.war app.war
-COPY src/main/resources/application-docker.properties /app/steve.properties
+COPY src/main/resources/application-prod.properties /app/steve.properties
 
 EXPOSE 8180
 
-ENTRYPOINT ["java","-jar","/app/app.war"]
+ENTRYPOINT ["java","-jar","/app/app.war", "--spring.profiles.active=prod"]

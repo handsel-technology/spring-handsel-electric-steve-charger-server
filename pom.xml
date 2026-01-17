@@ -88,6 +88,13 @@
                 <skipTests>false</skipTests>
             </properties>
         </profile>
+        <profile>
+            <id>build</id>
+            <properties>
+                <envName>build</envName>
+                <skipTests>true</skipTests>
+            </properties>
+        </profile>
     </profiles>
 
     <build>
@@ -111,6 +118,9 @@
                     <include>application**.properties</include>
                     <include>logback-spring**.xml</include>
                 </includes>
+                <excludes>
+                    <exclude>application-build.properties</exclude>
+                </excludes>
             </resource>
 
             <!-- Flyway migrations (NOT filtered) -->
@@ -459,6 +469,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-jackson</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>io.awspring.cloud</groupId>
+            <artifactId>spring-cloud-aws-starter-secrets-manager</artifactId>
+            <version>4.0.0-RC1</version>
         </dependency>
 
         <dependency>

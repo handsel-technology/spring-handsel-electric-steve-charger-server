@@ -1,6 +1,8 @@
 spring:
   application:
     name: steve
+  config:
+    import: "aws-secretsmanager:handsel/electric/steve/dev"
   datasource:
     url: jdbc:mysql://${db.ip}:${db.port}/${db.schema}
     username: ${db.user}
